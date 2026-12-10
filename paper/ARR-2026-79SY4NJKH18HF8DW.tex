@@ -79,7 +79,7 @@ Subsequent work sought uniform asymptotic formulas when $n$ grows simultaneously
     + O\!\left(\frac{n^2}{t} + \frac{n^{5/2}}{t^{3/2}} + \frac{n^6}{t^2} + e^{-cn^2}\right)
   \qquad (t \ge C_0 n^3).
 \end{equation}
-Equation~\eqref{eq:davis} settles the exact threshold $\alpha = 3$ for the uncorrected asymptotic $N_{n,4t} \sim A_{n,4t}$: when $t = \Theta n^3$ with $\Theta \ge C_0$ fixed, $N_{n,4t}/A_{n,4t}$ deviates from $1$ by $\approx 1/(48\Theta)$. The remaining open problem (recorded as Constant $C_{23c}$ in the optimization-constants repository~\cite{TaoOpt23c}) is to determine the smallest admissible exponent $\alpha \ge 1$ for which $N_{n,4t}$ admits a uniform asymptotic formula throughout $t/n^{\alpha} \to \infty$. Prior to the present work, the best known range was $1 \le C_{23c} \le 3$ (Table~\ref{tab:history}).
+Equation~\eqref{eq:davis} settles the exact threshold $\alpha = 3$ for the uncorrected asymptotic $N_{n,4t} \sim A_{n,4t}$: when $t = \Theta n^3$ with $\Theta \ge C_0$ fixed, $N_{n,4t}/A_{n,4t}$ deviates from $1$ by $\approx 1/(48\Theta)$. Accordingly, the optimization-constants repository~\cite{TaoOpt23c} defines Constant $C_{23c}$ to be the smallest admissible exponent $\alpha \ge 1$ for which $N_{n,4t}$ admits a uniform asymptotic formula (allowing explicit correction factors) throughout $t/n^{\alpha} \to \infty$, explicitly noting that while $\alpha = 3$ is sharp for $A_{n,4t}$ alone, ``what remains open is whether a corrected asymptotic formula already holds for some exponent below~$3$.'' Prior to the present work, the best known range was $1 \le C_{23c} \le 3$ (Table~\ref{tab:history}).
 
 \begin{table}[t]
 \centering
@@ -191,7 +191,7 @@ Hence neither a pointwise-in-$H_m$ upper bound nor a pointwise-in-$H_m$ lower bo
 Finally, we identify the exact second-order Gaussian Wick--sextic structure explaining the $O(n^4/t^2)$ scale in Theorem~\ref{thm:main} and matching exact finite-$n$ combinatorial expansions.
 
 \begin{theorem}[Exact Gram--Wick variance and second-order constants]\label{thm:second-order}
-For every $H_m \in \cP_{m,4t}$ with Gram entries $r_{c,c'} := v_c \cdot v_{c'}$, let $\gamma = \cN(0,(4t)^{-1}I_m)$ and $Q_m(\theta) = \frac{1}{12}\sum_{c=1}^{4t}(\theta \cdot v_c)^4$. Then:
+For every $H_m \in \cP_{m,4t}$ with Gram entries $r_{c,c'} := v_c \cdot v_{c'}$, let $\gamma = \cN(0,(4t)^{-1}I_m)$, $Q_m(\theta) := \frac{1}{12}\sum_{c=1}^{4t}(\theta \cdot v_c)^4$, and let $R_{6,m}(\theta) := \frac{1}{45}\sum_{c=1}^{4t}(\theta \cdot v_c)^6$ denote the exact sixth-order Taylor term of $-\sum_{c=1}^{4t}\log\cos(\theta \cdot v_c)$ (so $\EE_\gamma[R_{6,m}] = \frac{1}{45}\cdot\frac{15m^3}{16t^2} = \frac{m^3}{48t^2}$). Then:
 \begin{enumerate}
   \item \emph{(Exact Wick variance.)} $\sum_{c,c'=1}^{4t} r_{c,c'}^2 = 16 t^2 m$ and
   \begin{equation}\label{eq:exact-wick}
@@ -199,7 +199,7 @@ For every $H_m \in \cP_{m,4t}$ with Gram entries $r_{c,c'} := v_c \cdot v_{c'}$,
     \;\le\; \frac{m^3}{24\, t^2}.
   \end{equation}
   \item \emph{(Sylvester cancellation.)} For $H_m^{(W,K)}$, $\sum_{c,c'} r_{c,c'}^4 = 16 t^2 m^3$ achieves equality in~\eqref{eq:exact-wick}, yielding $\frac{1}{2}\Var_\gamma(Q_m) - \EE_\gamma[R_{6,m}] = \bigl(\frac{1}{64} + \frac{1}{192} - \frac{1}{48}\bigr)\frac{m^3}{t^2} = 0$, matching the exact absence of a $K^{-2}$ term in $\log\bigl(2^{-K}\binom{K}{K/2}\bigr)^m$.
-  \item \emph{(Exact $n=4$ calibration.)} For $m=3$ ($n=4$), every $H_3 \in \cP_{3,4t}$ satisfies $\sum_{c,c'} r_{c,c'}^4 = 336 t^2$, giving $\frac{1}{2}\Var_\gamma(Q_3) - \EE_\gamma[R_{6,3}] = \frac{17}{32t^2} - \frac{18}{32t^2} = -\frac{1}{32t^2}$, in exact agreement with the closed-form expansion $\log(N_{4,4t}/M_{4,4t}) = -\frac{1}{32t^2} + O(t^{-3})$.
+  \item \emph{(Exact $n=4$ second-order asymptotic.)} For $m=3$ ($n=4$), every $H_3 \in \cP_{3,4t}$ satisfies $\sum_{c,c'} r_{c,c'}^4 = 336 t^2$, giving $\frac{1}{2}\Var_\gamma(Q_3) - \EE_\gamma[R_{6,3}] = \frac{17}{32t^2} - \frac{18}{32t^2} = -\frac{1}{32t^2}$ and consequently the exact asymptotic expansion $\log(N_{4,4t}/M_{4,4t}) = -\frac{1}{32t^2} + O(t^{-3})$ as $t \to \infty$.
 \end{enumerate}
 \end{theorem}
 
@@ -672,7 +672,11 @@ Finally, the dual-lattice peak set $L^*(W) := \{\theta \in \TT^m : W^{\top}\thet
 \begin{proof}[Proof of Theorem~\ref{thm:second-order}]
 Part~(1) is Lemma~\ref{lem:wick}(3). For part~(2), in $H_m^{(W,K)}$ each column agrees with $K$ columns ($|r_{c,c'}|=m$) and is orthogonal to $(m-1)K$ columns ($r_{c,c'}=0$), so $\sum_{c,c'} r_{c,c'}^4 = (Km)\cdot K \cdot m^4 = K^2 m^5 = 16 t^2 m^3$. Plugging into~\eqref{eq:exact-wick} gives $\frac{1}{2}\Var_\gamma(Q_m) = (\frac{1}{64} + \frac{1}{192})\frac{m^3}{t^2} = \frac{m^3}{48 t^2}$, which cancels $-\EE_\gamma[R_{6,m}] = -\frac{1}{45}\cdot\frac{15 m^3}{16t^2} = -\frac{m^3}{48t^2}$ identically.
 
-For part~(3), any $H_3 \in \cP_{3,4t}$ has exactly $t$ columns in each of the $4$ antipodal pairs of $\{\pm 1\}^3$ (up to row signs): for any fixed column $c$, $t$ columns satisfy $|r_{c,c'}|=3$ and $3t$ columns satisfy $|r_{c,c'}|=1$. Hence $\sum_{c,c'} r_{c,c'}^4 = 4t(t\cdot 81 + 3t\cdot 1) = 336 t^2$, giving $\frac{1}{2}\Var_\gamma(Q_3) = \frac{27}{64t^2} + \frac{336}{3072t^2} = \frac{17}{32t^2}$ while $-\EE_\gamma[R_{6,3}] = -\frac{27}{48t^2} = -\frac{18}{32t^2}$, whose sum is $-\frac{1}{32t^2}$. Comparing with the exact combinatorial formula $N_{4,4t} = 2^{4t}\binom{4t}{2t}\binom{2t}{t}^2\sum_{k=0}^t \binom{t}{k}^4$ confirms $\log(N_{4,4t}/M_{4,4t}) = -\frac{1}{32t^2} + O(t^{-3})$ (Table~\ref{tab:exact-n}).
+For part~(3), any $H_3 \in \cP_{3,4t}$ has exactly $t$ columns in each of the $4$ antipodal pairs of $\{\pm 1\}^3$ (up to row signs): for any fixed column $c$, $t$ columns satisfy $|r_{c,c'}|=3$ and $3t$ columns satisfy $|r_{c,c'}|=1$. Hence $\sum_{c,c'} r_{c,c'}^4 = 4t(t\cdot 81 + 3t\cdot 1) = 336 t^2$, giving $\frac{1}{2}\Var_\gamma(Q_3) = \frac{27}{64t^2} + \frac{336}{3072t^2} = \frac{17}{32t^2}$ while $-\EE_\gamma[R_{6,3}] = -\frac{27}{48t^2} = -\frac{18}{32t^2}$, whose sum is $-\frac{1}{32t^2}$. For fixed $m = 3$ as $t \to \infty$, all $H_3 \in \cP_{3,4t}$ are equivalent under column permutations and sign flips, so $N_{4,4t}/N_{3,4t} = 2^{4t} p_4(H_3)$. On $E = B_{\delta_{\mathrm{core}}}(0)$, expanding $-\sum_{c=1}^{4t}\log\cos(\theta\cdot v_c) = 2t\|\theta\|_2^2 + Q_3(\theta) + R_{6,3}(\theta) + O(t\|\theta\|_2^8)$ and $e^{-Q_3 - R_{6,3} + O(t\|\theta\|_2^8)} = e^{-\mu_3}\bigl(1 - (Q_3-\mu_3) + \frac{1}{2}(Q_3-\mu_3)^2 - R_{6,3} + O(t^{-3} + Q_3^3 + Q_3 R_{6,3} + t\|\theta\|_2^8)\bigr)$ under $\gamma = \cN(0,(4t)^{-1}I_3)$ (with shell and far-arc contributions $O(t^{-6})$ by Lemmas~\ref{lem:shell}--\ref{lem:far}) yields
+\[
+  \log\frac{p_4(H_3)}{p_4^{\mathrm{gen}}} = \frac{1}{2}\Var_\gamma(Q_3) - \EE_\gamma[R_{6,3}] + O(t^{-3}) = -\frac{1}{32t^2} + O(t^{-3}).
+\]
+Since Stirling's expansion of $N_{2,4t} = 2^{4t}\binom{4t}{2t}$ and $N_{3,4t}/N_{2,4t} = \binom{2t}{t}^2$ gives $N_{3,4t}/M_{3,4t} = \exp(O(t^{-3}))$, multiplying the step ratios proves $\log(N_{4,4t}/M_{4,4t}) = -\frac{1}{32t^2} + O(t^{-3})$, corroborated numerically by $N_{4,4t} = 2^{4t}\binom{4t}{2t}\binom{2t}{t}^2\sum_{k=0}^t \binom{t}{k}^4$ in Table~\ref{tab:exact-n}.
 \end{proof}
 
 \begin{remark}[The $\alpha = 2$ barrier and typical fourth-order constant]
