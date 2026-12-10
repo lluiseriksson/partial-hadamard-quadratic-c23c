@@ -1,0 +1,37 @@
+name: Verify Zero-Float & Lean 4.36.0
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  python-exact-q:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - run: python scripts/verify_zero_float.py
+      - run: pytest -v
+
+  lean-4-36-0:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build library and audit axioms
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean AuditAxioms.lean | tee axioms.out
+          if grep -E "sorryAx|ofReduceBool|trustCompiler" axioms.out; then
+            echo "FORBIDDEN AXIOM DETECTED"
+            exit 1
+          fi

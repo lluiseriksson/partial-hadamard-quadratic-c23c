@@ -1,0 +1,17 @@
+import PartialHadamardC23c
+
+#print axioms PartialHadamardC23c.sumOdd_eq_sq
+#print axioms PartialHadamardC23c.sumSq_six_eq
+#print axioms PartialHadamardC23c.quartic_binom_decomp
+#print axioms PartialHadamardC23c.sumCube_four_eq
+#print axioms PartialHadamardC23c.step_exponent_diff
+#print axioms PartialHadamardC23c.step_quartic_diff
+#print axioms PartialHadamardC23c.ortho_same_neg_parity
+#print axioms PartialHadamardC23c.col_peak_dot_even
+#print axioms PartialHadamardC23c.all_peak_sign_plus_one
+#print axioms PartialHadamardC23c.odd_sign_sum_ne_zero
+#print axioms PartialHadamardC23c.wick_variance_identity
+#print axioms PartialHadamardC23c.c0_dominance_margins
+#print axioms PartialHadamardC23c.inductive_step_margins
+#print axioms PartialHadamardC23c.H4_extra_peak_witness
+#print axioms PartialHadamardC23c.H4Rep2_exact_extensions

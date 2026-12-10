@@ -1,0 +1,755 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.35cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Vol}{\operatorname{Vol}}
+\newcommand{\TT}{\mathbb{T}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\one}{\mathbf{1}}
+
+\title{\textbf{Counting Partial Hadamard Matrices in the Quadratic Regime\\
+via Row-by-Row Real-Integrand Fourier Peeling}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 10, 2026\\
+\smallskip
+\small AIRR Identifier: \texttt{ARR-2026-79SY4NJKH18HF8DW} \quad|\quad
+Code \& Lean 4.36.0: \href{https://github.com/lluiseriksson/partial-hadamard-quadratic-c23c}{\texttt{github.com/lluiseriksson/partial-hadamard-quadratic-c23c}}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $N_{n,4t}$ denote the number of $n \times 4t$ partial Hadamard matrices, that is, matrices $H \in \{\pm 1\}^{n \times 4t}$ satisfying $H H^{\top} = 4t I_n$, and let $A_{n,4t} := 2^{4nt + (n-1)^2} (8\pi t)^{-n(n-1)/4}$ be the de Launey--Levin asymptotic scale. Improving earlier polynomial-range bounds of de Launey--Levin ($t/n^{12} \to \infty$) and Canfield ($t/n^4 \to \infty$), Davis (2026, \texttt{arXiv:2603.30013}) recently established $N_{n,4t}/A_{n,4t} = 1 - \binom{n}{3}/(8t) + O(n^2/t + n^{5/2}/t^{3/2} + n^6/t^2 + e^{-cn^2})$ for $t \ge C_0 n^3$, leaving the asymptotics below the cubic scale $t \asymp n^3$ open and establishing the upper bound $C_{23c} \le 3$ on the uniform asymptotic counting exponent.
+
+We break the cubic barrier and prove an explicit, non-asymptotic two-sided formula valid all the way down to the quadratic-logarithmic threshold $t \ge 1024\, n^2 \log n$: for every integer $n \ge 2$ and every integer $t \ge 1024\, n^2 \log n$,
+\[
+  \exp\!\left(-\frac{n^2(n-1)^2}{160\, t^2}\right)
+  \;\le\;
+  \frac{N_{n,4t}}{A_{n,4t}\,\exp\!\left(-\dfrac{n(n-1)(2n-1)}{96\,t}\right)}
+  \;\le\;
+  \exp\!\left(+\frac{n^2(n-1)^2}{180\, t^2}\right).
+\]
+As immediate consequences: (i) $N_{n,4t} = (1 + o(1))\, A_{n,4t} \exp\!\bigl(-\binom{n}{3}/(8t)\bigr)$ whenever $t/(n^2 \log n) \to \infty$ (in fact already with error $O((\log n)^{-2})$ at $t = 1024\,n^2 \log n$), lowering the admissible counting exponent from $C_{23c} \le 3$ to $C_{23c} \le 2$; (ii) in the cubic regime $t/n^3 \to \Theta$, the exact limit $\lim N_{n,4t}/A_{n,4t} = \exp(-1/(48\Theta))$ holds for \emph{every} $\Theta \in (0,\infty)$, upgrading Davis's large-$\Theta$ linear approximation; and (iii) on the sub-cubic window $n^2 \log n \ll t \ll n^3$, the ratio $N_{n,4t}/A_{n,4t}$ decays super-polynomially as $\exp(-\Theta(n^3/t))$.
+
+Our proof replaces the $\binom{n}{2}$-dimensional complex-integrand Fourier walk of de Launey--Levin and Davis by an $m$-dimensional \emph{purely real-integrand} row-by-row Fourier peeling identity. This eliminates cubic phase oscillation completely and rests on four elementary, self-contained ingredients: (1) a universal all-peak $+1$ sign congruence holding for every partial Hadamard matrix; (2) a universal deterministic Gaussian core enclosure with exact Wick variance bound $\Var_\gamma(Q_m) \le m^3/(24t^2)$; (3) an intermediate-shell bound via one-sided nonnegative Bernstein concentration on $S^{m-1}$; and (4) a one-line Fubini--Cauchy--Schwarz far-arc bound. Finally, we prove an exact dual-lattice peak dichotomy for repeated Hadamard matrices showing that pointwise-in-$H_m$ upper and lower asymptotics both fail for every $m \ge 4$, confirming that global minor-arc averaging is structurally unavoidable. All algebraic identities, general parity theorems, exact rational margins, and small-case certificates are independently machine-checked in standalone \texttt{Init}-only Lean~4.36.0 and AST-audited zero-float exact-$\mathbb{Q}$ Python.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+An $n \times s$ \emph{partial Hadamard matrix} is a matrix $H \in \{\pm 1\}^{n \times s}$ with pairwise orthogonal rows, i.e., $H H^{\top} = s I_n$. Let $\cP_{n,s}$ be the set of all $n \times s$ partial Hadamard matrices and $N_{n,s} := |\cP_{n,s}|$. Whenever $n \ge 3$, orthogonality forces $4 \mid s$, so we write $s = 4t$ with $t \in \NN$. The celebrated Hadamard conjecture asserts that $N_{4t, 4t} > 0$ for every $t \ge 1$.
+
+In a foundational paper, de Launey and Levin~\cite{DL2010} introduced a Fourier-analytic framework encoding the $d = \binom{n}{2}$ pairwise row inner products as a random walk on $\ZZ^d$, proving that for every fixed $n \ge 2$,
+\begin{equation}\label{eq:A-scale}
+  N_{n,4t} = (1 + o(1))\, A_{n,4t} \quad (t \to \infty), \qquad
+  A_{n,4t} := 2^{4nt + (n-1)^2} (8\pi t)^{-n(n-1)/4}.
+\end{equation}
+Subsequent work sought uniform asymptotic formulas when $n$ grows simultaneously with $t$ in regimes $t/n^{\alpha} \to \infty$. As summarized in~\cite{Davis2026}, the proofs of~\cite{DL2010} yield $N_{n,4t} \sim A_{n,4t}$ for $t/n^{12} \to \infty$, and Canfield~\cite{Can2011} improved this to $t/n^4 \to \infty$. Recently, Davis~\cite{Davis2026} extended the Fourier-walk method to the cubic threshold $t \ge C_0 n^3$, establishing
+\begin{equation}\label{eq:davis}
+  \frac{N_{n,4t}}{A_{n,4t}}
+  = 1 - \frac{\binom{n}{3}}{8t}
+    + O\!\left(\frac{n^2}{t} + \frac{n^{5/2}}{t^{3/2}} + \frac{n^6}{t^2} + e^{-cn^2}\right)
+  \qquad (t \ge C_0 n^3).
+\end{equation}
+Equation~\eqref{eq:davis} settles the exact threshold $\alpha = 3$ for the uncorrected asymptotic $N_{n,4t} \sim A_{n,4t}$: when $t = \Theta n^3$ with $\Theta \ge C_0$ fixed, $N_{n,4t}/A_{n,4t}$ deviates from $1$ by $\approx 1/(48\Theta)$. The remaining open problem (recorded as Constant $C_{23c}$ in the optimization-constants repository~\cite{TaoOpt23c}) is to determine the smallest admissible exponent $\alpha \ge 1$ for which $N_{n,4t}$ admits a uniform asymptotic formula throughout $t/n^{\alpha} \to \infty$. Prior to the present work, the best known range was $1 \le C_{23c} \le 3$ (Table~\ref{tab:history}).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Progress on uniform asymptotic counting of $n \times 4t$ partial Hadamard matrices ($C_{23c}$).}
+\label{tab:history}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Reference & Regime & Uniform asymptotic formula & $C_{23c}$ \\
+\midrule
+de Launey--Levin (2010)~\cite{DL2010} & $t/n^{12} \to \infty$ & $A_{n,4t}$ & $\le 12$ \\
+Canfield (2011)~\cite{Can2011} & $t/n^{4} \to \infty$ & $A_{n,4t}$ & $\le 4$ \\
+Davis (2026)~\cite{Davis2026} & $t \ge C_0 n^3$ & $A_{n,4t}\bigl(1 - \binom{n}{3}/(8t)\bigr)$ & $\le 3$ \\
+\textbf{This work (Theorem~\ref{thm:main})} & $\mathbf{t \ge 1024\,n^2 \log n}$ & $\mathbf{A_{n,4t} \exp\!\bigl(-\frac{n(n-1)(2n-1)}{96t}\bigr)}$ & $\mathbf{\le 2}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main results}
+
+Define the corrected asymptotic scale
+\begin{equation}\label{eq:M-scale}
+  M_{n,4t} := A_{n,4t}\,\exp\!\left(-\frac{n(n-1)(2n-1)}{96\,t}\right)
+            = A_{n,4t}\,\exp\!\left(-\frac{\binom{n}{3}}{8t} - \frac{\binom{n}{2}}{16t}\right),
+\end{equation}
+with $M_{1,4t} := 2^{4t} = N_{1,4t}$. Our principal theorem gives a completely explicit, non-asymptotic two-sided enclosure for $N_{n,4t}/M_{n,4t}$ down to $t \ge 1024\,n^2 \log n$.
+
+\begin{theorem}[Explicit quadratic-regime counting enclosure]\label{thm:main}
+For every integer $n \ge 2$ and every integer $t \ge 1024\, n^2 \log n$,
+\begin{equation}\label{eq:main-enclosure}
+  \exp\!\left(-\frac{n^2(n-1)^2}{160\, t^2}\right)
+  \;\le\;
+  \frac{N_{n,4t}}{A_{n,4t}\,\exp\!\left(-\dfrac{n(n-1)(2n-1)}{96\, t}\right)}
+  \;\le\;
+  \exp\!\left(+\frac{n^2(n-1)^2}{180\, t^2}\right).
+\end{equation}
+\end{theorem}
+
+Three corollaries follow immediately from~\eqref{eq:main-enclosure}.
+
+\begin{corollary}[Improvement of $C_{23c}$ from $3$ to $2$]\label{cor:c23c}
+Along any sequence $(n,t)$ with $n \ge 2$ and $t \ge 1024\, n^2 \log n$ such that either $n \to \infty$ or $t \to \infty$,
+\[
+  N_{n,4t}
+  = \bigl(1 + O(n^4/t^2)\bigr)\, A_{n,4t}\,\exp\!\left(-\frac{n(n-1)(2n-1)}{96\,t}\right)
+  = (1 + o(1))\, A_{n,4t}\,\exp\!\left(-\frac{\binom{n}{3}}{8t}\right).
+\]
+In particular, a uniform asymptotic formula holds throughout $t/n^\alpha \to \infty$ for every $\alpha > 2$, establishing $1 \le C_{23c} \le 2$.
+\end{corollary}
+
+\begin{corollary}[Exact cubic-scale limit for all $\Theta > 0$]\label{cor:cubic}
+For every fixed $\Theta \in (0,\infty)$, as $n \to \infty$ with $t/n^3 \to \Theta$,
+\[
+  \lim_{n \to \infty} \frac{N_{n,4t}}{A_{n,4t}} = \exp\!\left(-\frac{1}{48\Theta}\right).
+\]
+\end{corollary}
+
+\begin{corollary}[Sub-cubic exponential extinction of the de Launey--Levin scale]\label{cor:subcubic}
+If $n \to \infty$ with $t \ge 1024\, n^2 \log n$ and $t = o(n^3)$, then
+\[
+  \frac{N_{n,4t}}{A_{n,4t}}
+  = (1 + o(1))\,\exp\!\left(-\frac{n^3}{48\,t} + O\!\left(\frac{n^2}{t}\right)\right)
+  = \exp\!\bigl(-(1+o(1))\,\tfrac{n^3}{48t}\bigr) \longrightarrow 0.
+\]
+\end{corollary}
+
+\subsection{Why the cubic barrier breaks: real-integrand Fourier peeling}
+
+In the $\binom{n}{2}$-dimensional walk framework~\cite{DL2010,Davis2026}, the characteristic function is complex-valued with a non-trivial cubic phase:
+\[
+  \psi(\lambda) := \EE\!\left[\exp\!\Bigl(i\sum_{j<k}\lambda_{jk}\xi_j\xi_k\Bigr)\right],
+  \qquad
+  \operatorname{Im}\log\psi(\lambda) = -\sum_{j<k<\ell}\lambda_{jk}\lambda_{k\ell}\lambda_{j\ell} + \cdots.
+\]
+Linearizing $\cos(4t T(\lambda))$ produces an $O(n^6/t^2)$ remainder (stalling at $t \gg n^3$), while even sophisticated complex-martingale bounds (such as Isaev--McKay~\cite{IM2018}) pay an $\exp(+\frac{1}{2}V_0(\operatorname{Im} Z))$ penalty that offsets imaginary cubic decay.
+
+Our proof bypasses the $\binom{n}{2}$-dimensional complex walk entirely. We count $N_{n,4t}$ inductively \emph{one row at a time}: given a fixed $m \times 4t$ partial Hadamard matrix $H_m \in \cP_{m,4t}$ with columns $v_1,\dots,v_{4t} \in \{\pm 1\}^m$, the conditional probability $p_{m+1}(H_m)$ that a uniform random $(m+1)$-th row $y \in \{\pm 1\}^{4t}$ is orthogonal to all $m$ rows of $H_m$ is the $m$-dimensional \emph{purely real} Fourier integral
+\begin{equation}\label{eq:peel-intro}
+  p_{m+1}(H_m) = \frac{1}{(2\pi)^m} \int_{\TT^m} \prod_{c=1}^{4t} \cos(\theta \cdot v_c)\, d\theta.
+\end{equation}
+Because the integrand $\prod_{c=1}^{4t}\cos(\theta \cdot v_c)$ is real-valued and strictly positive near every peak, there is \emph{zero phase oscillation}. Around each peak, $\log\cos(\theta \cdot v_c) = -\frac{1}{2}(\theta\cdot v_c)^2 - \frac{1}{12}(\theta\cdot v_c)^4 - \cdots$, where:
+\begin{itemize}
+  \item the quadratic term $-\frac{1}{2}\sum_c (\theta\cdot v_c)^2 = -2t\|\theta\|_2^2$ is \emph{deterministically isotropic} for every $H_m \in \cP_{m,4t}$;
+  \item the quartic term $Q_m(\theta) = \frac{1}{12}\sum_c(\theta\cdot v_c)^4 \ge 0$ has \emph{exact $H_m$-independent Gaussian expectation} $\mu_m = \frac{m^2}{16t}$, which telescopes over $m=1,\dots,n-1$ into
+  \[
+    \sum_{m=1}^{n-1} \frac{m^2}{16t} = \frac{n(n-1)(2n-1)}{96\,t} = \frac{\binom{n}{3}}{8t} + \frac{\binom{n}{2}}{16t};
+  \]
+  \item even when the cumulative exponent $\frac{n^3}{48t}$ is arbitrarily large (in the sub-cubic regime $n^2\log n \ll t \ll n^3$), \emph{every single peeling step} has tiny quartic mean $\mu_m = \frac{m^2}{16t} < 10^{-4}$ and deterministic variance $\Var_\gamma(Q_m) \le \frac{m^3}{24t^2}$, whose sum over $m=1,\dots,n-1$ is $\Theta(n^4/t^2) = o(1)$ for $t \ge 1024\,n^2\log n$.
+\end{itemize}
+
+\subsection{Structural sharpness and second-order behavior}
+
+A natural question is whether the core estimate for $p_{m+1}(H_m)$ holds pointwise for \emph{every} $H_m \in \cP_{m,4t}$, or whether averaging over $H_m \in \cP_{m,4t}$ is genuinely necessary to suppress non-canonical peaks in~\eqref{eq:peel-intro}. Our second theorem settles this completely with an exact dichotomy for repeated Hadamard matrices.
+
+\begin{theorem}[Exact dual-lattice peak dichotomy for repeated Hadamard matrices]\label{thm:sharpness}
+Let $W \in \{\pm 1\}^{m \times m}$ be any $m \times m$ Hadamard matrix ($W W^{\top} = m I_m$) and let $K \ge 1$ be an integer such that $4t = K m$ is divisible by $4$. Let $H_m^{(W,K)} := [W \mid W \mid \cdots \mid W] \in \cP_{m,4t}$ denote $K$ horizontal copies of $W$, and let $p_{m+1}^{\mathrm{gen}} := 2^{2m-1}(8\pi t)^{-m/2} e^{-m^2/(16t)}$ be the generic extension probability.
+\begin{enumerate}
+  \item \emph{(Odd $K$ extinction.)} If $K$ is odd, then $p_{m+1}\bigl(H_m^{(W,K)}\bigr) = 0$: $H_m^{(W,K)}$ is a maximal partial Hadamard matrix admitting no orthogonal $(m+1)$-th row.
+  \item \emph{(Even $K$ super-exponential excess.)} If $K$ is even, then
+  \[
+    p_{m+1}\bigl(H_m^{(W,K)}\bigr) = \left(2^{-K}\binom{K}{K/2}\right)^{\!m}
+    = 2\left(\frac{m}{4}\right)^{\!m/2} p_{m+1}^{\mathrm{gen}} \cdot \exp\!\left(O\!\left(\frac{m^4}{t^3}\right)\right).
+  \]
+  In particular, for every Hadamard order $m \ge 4$, the ratio $p_{m+1}(H_m^{(W,K)})/p_{m+1}^{\mathrm{gen}}$ equals $2(m/4)^{m/2}$ ($2$ at $m=4$, $32$ at $m=8$, $1458$ at $m=12$), matching the exact ratio $|\{\theta \in \TT^m : W^{\top}\theta \in \pi \ZZ^m\}|/|\Lambda_m| = 2^m m^{m/2} / 2^{2m-1}$.
+\end{enumerate}
+Hence neither a pointwise-in-$H_m$ upper bound nor a pointwise-in-$H_m$ lower bound matching $p_{m+1}^{\mathrm{gen}}$ can hold across $\cP_{m,4t}$ for any $m \ge 4$.
+\end{theorem}
+
+Finally, we identify the exact second-order Gaussian Wick--sextic structure explaining the $O(n^4/t^2)$ scale in Theorem~\ref{thm:main} and matching exact finite-$n$ combinatorial expansions.
+
+\begin{theorem}[Exact Gram--Wick variance and second-order constants]\label{thm:second-order}
+For every $H_m \in \cP_{m,4t}$ with Gram entries $r_{c,c'} := v_c \cdot v_{c'}$, let $\gamma = \cN(0,(4t)^{-1}I_m)$ and $Q_m(\theta) = \frac{1}{12}\sum_{c=1}^{4t}(\theta \cdot v_c)^4$. Then:
+\begin{enumerate}
+  \item \emph{(Exact Wick variance.)} $\sum_{c,c'=1}^{4t} r_{c,c'}^2 = 16 t^2 m$ and
+  \begin{equation}\label{eq:exact-wick}
+    \Var_\gamma(Q_m) = \frac{m^3}{32\, t^2} + \frac{1}{1536\, t^4}\sum_{c,c'=1}^{4t} r_{c,c'}^4
+    \;\le\; \frac{m^3}{24\, t^2}.
+  \end{equation}
+  \item \emph{(Sylvester cancellation.)} For $H_m^{(W,K)}$, $\sum_{c,c'} r_{c,c'}^4 = 16 t^2 m^3$ achieves equality in~\eqref{eq:exact-wick}, yielding $\frac{1}{2}\Var_\gamma(Q_m) - \EE_\gamma[R_{6,m}] = \bigl(\frac{1}{64} + \frac{1}{192} - \frac{1}{48}\bigr)\frac{m^3}{t^2} = 0$, matching the exact absence of a $K^{-2}$ term in $\log\bigl(2^{-K}\binom{K}{K/2}\bigr)^m$.
+  \item \emph{(Exact $n=4$ calibration.)} For $m=3$ ($n=4$), every $H_3 \in \cP_{3,4t}$ satisfies $\sum_{c,c'} r_{c,c'}^4 = 336 t^2$, giving $\frac{1}{2}\Var_\gamma(Q_3) - \EE_\gamma[R_{6,3}] = \frac{17}{32t^2} - \frac{18}{32t^2} = -\frac{1}{32t^2}$, in exact agreement with the closed-form expansion $\log(N_{4,4t}/M_{4,4t}) = -\frac{1}{32t^2} + O(t^{-3})$.
+\end{enumerate}
+\end{theorem}
+
+\section{Row-by-Row Fourier Representation and All-Peak \texorpdfstring{$+1$}{+1} Sign Lemma}
+
+Throughout Sections~2--6, fix integers $n \ge 2$, $1 \le m \le n - 1$, and $t \ge 1$. For $H_m \in \cP_{m,4t}$, let $r_1,\dots,r_m \in \{\pm 1\}^{4t}$ denote its rows and $v_1,\dots,v_{4t} \in \{\pm 1\}^m$ its columns.
+
+\begin{lemma}[Row-by-row real-integrand Fourier identity]\label{lem:peel}
+For every $m \ge 1$ and $t \ge 1$,
+\[
+  N_{m+1,4t} = 2^{4t}\sum_{H_m \in \cP_{m,4t}} p_{m+1}(H_m),
+  \qquad
+  p_{m+1}(H_m) = \frac{1}{(2\pi)^m} \int_{\TT^m} \prod_{c=1}^{4t} \cos(\theta \cdot v_c)\, d\theta,
+\]
+where $\TT^m = (\RR/2\pi\ZZ)^m$ is identified with $[-\pi,\pi]^m$.
+\end{lemma}
+
+\begin{proof}
+An $(m+1)\times 4t$ matrix $[H_m^{\top} \mid y]^{\top}$ lies in $\cP_{m+1,4t}$ if and only if $H_m \in \cP_{m,4t}$ and $H_m y = 0$ in $\ZZ^m$. For each $z \in \ZZ^m$, $\one_{z=0} = (2\pi)^{-m}\int_{[-\pi,\pi]^m} e^{i\theta\cdot z}\,d\theta$. Averaging uniformly over $y \in \{\pm 1\}^{4t}$ and exchanging the finite sum with the integral gives
+\[
+  p_{m+1}(H_m)
+  = \frac{1}{(2\pi)^m}\int_{[-\pi,\pi]^m} \EE_{y}\!\left[\prod_{c=1}^{4t} e^{i y_c (\theta\cdot v_c)}\right] d\theta
+  = \frac{1}{(2\pi)^m}\int_{[-\pi,\pi]^m} \prod_{c=1}^{4t} \cos(\theta \cdot v_c)\, d\theta.\qedhere
+\]
+\end{proof}
+
+Define the canonical peak set $\Lambda_m \subset \TT^m$ by
+\[
+  \Lambda_m := \left\{\lambda = (\lambda_1,\dots,\lambda_m) \in \bigl\{0,\tfrac{\pi}{2},\pi,-\tfrac{\pi}{2}\bigr\}^m : |S(\lambda)| \text{ is even}\right\},
+\]
+where $S(\lambda) := \{j \in \{1,\dots,m\} : \lambda_j \in \{\tfrac{\pi}{2},-\tfrac{\pi}{2}\}\}$. Since the parity of $|S(\lambda)|$ is equidistributed over $\{0,\tfrac{\pi}{2},\pi,-\tfrac{\pi}{2}\}^m$ for every $m \ge 1$, we have $|\Lambda_m| = \frac{1}{2}\cdot 4^m = 2^{2m-1}$, and $\prod_{m=1}^{n-1}|\Lambda_m| = 2^{\sum_{m=1}^{n-1}(2m-1)} = 2^{(n-1)^2}$.
+
+\begin{lemma}[Universal all-peak $+1$ sign lemma]\label{lem:peak-sign}
+For \emph{every} $H_m \in \cP_{m,4t}$, every $\lambda \in \Lambda_m$, and every $u \in \RR^m$,
+\begin{equation}\label{eq:peak-shift}
+  \prod_{c=1}^{4t} \cos\bigl((\lambda + u)\cdot v_c\bigr) = \prod_{c=1}^{4t} \cos(u \cdot v_c).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $\lambda_j = k_j \frac{\pi}{2}$ with $k_j \in \{0,1,2,-1\}$, and express $k_j = 2 b_j + \one_{j \in S(\lambda)}$ where $b_j \in \{0,1,-1\}$. Since $|S(\lambda)|$ is even and every $v_{jc} \in \{\pm 1\}$ is odd, $\sum_{j \in S(\lambda)} v_{jc}$ is even for every column $c$. Hence
+\[
+  M_c := \frac{1}{2}\sum_{j=1}^m k_j v_{jc} = \sum_{j=1}^m b_j v_{jc} + \frac{1}{2}\sum_{j \in S(\lambda)} v_{jc} \in \ZZ,
+\]
+so $\lambda \cdot v_c = \pi M_c$ and $\cos((\lambda+u)\cdot v_c) = (-1)^{M_c}\cos(u\cdot v_c)$. It remains to prove that $\sum_{c=1}^{4t} M_c$ is even.
+
+For each row $j \in \{1,\dots,m\}$, write $v_{jc} = 1 - 2 a_{jc}$ with $a_{jc} \in \{0,1\}$ and let $A_j := \sum_{c=1}^{4t} a_{jc}$ be the number of $-1$ entries in row $j$, so $\sum_{c=1}^{4t} v_{jc} = 4t - 2 A_j$. Summing $M_c$ over $c = 1,\dots,4t$ yields
+\begin{align*}
+  \sum_{c=1}^{4t} M_c
+  &= \sum_{j=1}^m b_j (4t - 2 A_j) + \frac{1}{2}\sum_{j \in S(\lambda)} (4t - 2 A_j) \\
+  &= \sum_{j=1}^m b_j (4t - 2 A_j) + 2t\,|S(\lambda)| - \sum_{j \in S(\lambda)} A_j
+   \equiv \sum_{j \in S(\lambda)} A_j \pmod 2.
+\end{align*}
+If $m = 1$, then $|S(\lambda)|$ even forces $S(\lambda) = \emptyset$, so the sum is $0$. If $m \ge 2$, then for any two distinct rows $i \ne j$, orthogonality gives
+\[
+  0 = \sum_{c=1}^{4t} (1 - 2 a_{ic})(1 - 2 a_{jc})
+    = 4t - 2 A_i - 2 A_j + 4\sum_{c=1}^{4t} a_{ic} a_{jc},
+\]
+and dividing by $2$ yields $A_i + A_j = 2t + 2\sum_{c=1}^{4t} a_{ic} a_{jc} \equiv 0 \pmod 2$. Thus all $A_j$ share a common parity $p \in \{0,1\}$, and therefore $\sum_{j \in S(\lambda)} A_j \equiv |S(\lambda)|\, p \equiv 0 \pmod 2$. Consequently $\prod_{c=1}^{4t}(-1)^{M_c} = +1$, proving~\eqref{eq:peak-shift}.
+\end{proof}
+
+Partition $\TT^m$ (up to measure-zero boundaries) into $4^m$ closed cubes $C(\lambda) := \lambda + [-\pi/4,\pi/4]^m$ indexed by $\lambda \in \{0,\frac{\pi}{2},\pi,-\frac{\pi}{2}\}^m$. Since $1/4 < \pi/4$, the Euclidean balls $B_{1/4}(\lambda)$ for $\lambda \in \Lambda_m$ lie strictly inside the interiors of their respective even-parity cubes $C(\lambda)$ and are pairwise disjoint on $\TT^m$. Fix the core radius
+\begin{equation}\label{eq:delta-core}
+  \delta_{\mathrm{core}} := \sqrt{\frac{16(m + \log t)}{t}}.
+\end{equation}
+Whenever $\delta_{\mathrm{core}} \le 1/4$, we decompose $\TT^m$ disjointly into cores, intermediate shells, and far minor arcs:
+\[
+  \TT^m
+  = \bigsqcup_{\lambda \in \Lambda_m} B_{\delta_{\mathrm{core}}}(\lambda)
+  \;\sqcup\;
+    \bigsqcup_{\lambda \in \Lambda_m} \bigl(B_{1/4}(\lambda) \setminus B_{\delta_{\mathrm{core}}}(\lambda)\bigr)
+  \;\sqcup\; R_m,
+  \qquad R_m := \TT^m \setminus \bigsqcup_{\lambda \in \Lambda_m} B_{1/4}(\lambda).
+\]
+By Lemma~\ref{lem:peak-sign}, the integral over every ball around $\lambda \in \Lambda_m$ equals the integral around the origin, yielding for every $H_m \in \cP_{m,4t}$ the exact decomposition
+\begin{equation}\label{eq:decomp}
+  p_{m+1}(H_m) = 2^{2m-1} I_{\mathrm{core}}(H_m) + 2^{2m-1} I_{\mathrm{shell}}(H_m) + I_{\mathrm{far}}(H_m),
+\end{equation}
+where
+\begin{align*}
+  I_{\mathrm{core}}(H_m) &:= \frac{1}{(2\pi)^m}\int_{B_{\delta_{\mathrm{core}}}(0)} \prod_{c=1}^{4t}\cos(\theta\cdot v_c)\,d\theta,\\
+  I_{\mathrm{shell}}(H_m) &:= \frac{1}{(2\pi)^m}\int_{B_{1/4}(0)\setminus B_{\delta_{\mathrm{core}}}(0)} \prod_{c=1}^{4t}\cos(\theta\cdot v_c)\,d\theta,\\
+  I_{\mathrm{far}}(H_m) &:= \frac{1}{(2\pi)^m}\int_{R_m} \prod_{c=1}^{4t}\cos(\theta\cdot v_c)\,d\theta.
+\end{align*}
+
+\section{Universal Deterministic Core Enclosure}
+
+We first record the elementary Taylor enclosure for $\log\cos u$.
+
+\begin{lemma}[Elementary sextic enclosure for $\log\cos u$]\label{lem:taylor}
+For every $u \in \RR$ with $|u| \le 1/2$,
+\begin{equation}\label{eq:logcos}
+  -\frac{1}{2}u^2 - \frac{1}{12}u^4 - \frac{1}{40}u^6
+  \;\le\; \log\cos u \;\le\;
+  -\frac{1}{2}u^2 - \frac{1}{12}u^4.
+\end{equation}
+Moreover, $\cos u \le e^{-u^2/2}$ holds for all $|u| \le \pi/2$.
+\end{lemma}
+
+\begin{proof}
+By evenness, take $u \ge 0$. For $u \in [0,\pi/2)$, $\tan u \ge u$, so $\frac{d}{du}(-\log\cos u - \frac{1}{2}u^2) = \tan u - u \ge 0$, proving $\cos u \le e^{-u^2/2}$. Likewise, $\frac{d}{du}(\tan u - u - \frac{1}{3}u^3) = \tan^2 u - u^2 \ge 0$, so integrating from $0$ to $u$ gives $-\log\cos u \ge \frac{1}{2}u^2 + \frac{1}{12}u^4$, proving the upper bound in~\eqref{eq:logcos}.
+
+For the lower bound on $[0,1/2]$, set $h(u) := \frac{1}{2}u^2 + \frac{1}{12}u^4 + \frac{1}{40}u^6 + \log\cos u$. Then $h(0)=0$ and $h'(u)\cos u = (u + \frac{1}{3}u^3 + \frac{3}{20}u^5)\cos u - \sin u$. By the alternating Taylor series, $\cos u \ge 1 - \frac{1}{2}u^2 + \frac{1}{24}u^4 - \frac{1}{720}u^6$ and $\sin u \le u - \frac{1}{6}u^3 + \frac{1}{120}u^5$ on $[0,1/2]$. Expanding the product cancels the $u$ and $u^3$ terms identically and leaves
+\[
+  h'(u)\cos u
+  \ge \frac{1}{60}u^5 - \frac{1}{16}u^7 + \frac{25}{4320}u^9 - \frac{1}{4800}u^{11}
+  \ge u^5\left(\frac{1}{60} - \frac{1}{64} - \frac{1}{307200}\right) > 0,
+\]
+since $\frac{1}{60} - \frac{1}{64} = \frac{1}{960} > \frac{1}{307200}$. Hence $h(u) \ge 0$ on $[0,1/2]$.
+\end{proof}
+
+Now let $\gamma := \cN(0,(4t)^{-1}I_m)$ denote the centered Gaussian probability measure on $\RR^m$ with density $(2t/\pi)^{m/2} e^{-2t\|\theta\|_2^2}$, and define the nonnegative polynomials
+\[
+  Q_m(\theta) := \frac{1}{12}\sum_{c=1}^{4t} (\theta \cdot v_c)^4,
+  \qquad
+  S_m(\theta) := \frac{1}{40}\sum_{c=1}^{4t} (\theta \cdot v_c)^6.
+\]
+
+\begin{lemma}[Gaussian moments and exact Gram--Wick variance]\label{lem:wick}
+For every $H_m \in \cP_{m,4t}$ with Gram entries $r_{c,c'} := v_c \cdot v_{c'}$,
+\begin{enumerate}
+  \item $\sum_{c=1}^{4t} (\theta\cdot v_c)^2 = 4t\|\theta\|_2^2$ for all $\theta \in \RR^m$;
+  \item $\mu_m := \EE_\gamma[Q_m] = \dfrac{m^2}{16t}$ and $\EE_\gamma[S_m] = \dfrac{3 m^3}{128 t^2}$;
+  \item $\sum_{c,c'=1}^{4t} r_{c,c'}^2 = 16 t^2 m$, $\sum_{c,c'=1}^{4t} r_{c,c'}^4 \le 16 t^2 m^3$, and
+  \[
+    \Var_\gamma(Q_m)
+    = \frac{m^3}{32\,t^2} + \frac{1}{1536\,t^4}\sum_{c,c'=1}^{4t} r_{c,c'}^4
+    \;\le\; \frac{m^3}{24\,t^2}.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $H_m H_m^{\top} = 4t I_m$, we have $\sum_{c=1}^{4t}(\theta\cdot v_c)^2 = \theta^{\top}(H_m H_m^{\top})\theta = 4t\|\theta\|_2^2$.
+
+(2) Under $\theta \sim \gamma$, each $X_c := \theta \cdot v_c$ is centered Gaussian with variance $\sigma^2 := \frac{\|v_c\|_2^2}{4t} = \frac{m}{4t}$. Therefore $\EE[X_c^4] = 3\sigma^4 = \frac{3m^2}{16t^2}$ and $\EE[X_c^6] = 15\sigma^6 = \frac{15m^3}{64t^3}$. Summing over $c=1,\dots,4t$ gives $\EE_\gamma[Q_m] = \frac{4t}{12}\cdot\frac{3m^2}{16t^2} = \frac{m^2}{16t}$ and $\EE_\gamma[S_m] = \frac{4t}{40}\cdot\frac{15m^3}{64t^3} = \frac{3m^3}{128t^2}$.
+
+(3) For any jointly centered Gaussian pair $(X,Y)$ with $\Var(X)=\Var(Y)=\sigma^2$ and $\Cov(X,Y)=\rho$, write $Y = \alpha X + \beta W$ with $\alpha = \rho/\sigma^2$, $\beta^2 = 1-\alpha^2$, and $W \sim \cN(0,\sigma^2)$ independent of $X$. Expanding directly yields
+\begin{align*}
+  \EE[X^4 Y^4]
+  &= \alpha^4 \EE[X^8] + 6\alpha^2\beta^2 \EE[X^6]\EE[W^2] + \beta^4 \EE[X^4]\EE[W^4] \\
+  &= \sigma^8\bigl(105\alpha^4 + 90\alpha^2(1-\alpha^2) + 9(1-\alpha^2)^2\bigr)
+   = \sigma^8(24\alpha^4 + 72\alpha^2 + 9),
+\end{align*}
+so $\Cov(X^4,Y^4) = 24\rho^4 + 72\sigma^4\rho^2$. Applying this to $X_c, X_{c'}$ with $\sigma^2 = \frac{m}{4t}$ and $\rho = \frac{r_{c,c'}}{4t}$ gives
+\[
+  \Var_\gamma(Q_m)
+  = \frac{1}{144}\sum_{c,c'=1}^{4t} \left(72\,\frac{m^2 r_{c,c'}^2}{(4t)^4} + 24\,\frac{r_{c,c'}^4}{(4t)^4}\right)
+  = \frac{m^2}{512 t^4}\sum_{c,c'=1}^{4t} r_{c,c'}^2 + \frac{1}{1536 t^4}\sum_{c,c'=1}^{4t} r_{c,c'}^4.
+\]
+Since $r_{c,c'} = (H_m^{\top} H_m)_{c,c'}$, cyclicity of the trace yields
+\[
+  \sum_{c,c'=1}^{4t} r_{c,c'}^2 = \Tr\bigl((H_m^{\top} H_m)^2\bigr) = \Tr\bigl((H_m H_m^{\top})^2\bigr) = \Tr(16 t^2 I_m) = 16 t^2 m.
+\]
+Furthermore, $|r_{c,c'}| = |v_c \cdot v_{c'}| \le m$, so $r_{c,c'}^4 \le m^2 r_{c,c'}^2$ and $\sum_{c,c'} r_{c,c'}^4 \le 16 t^2 m^3$. Substituting both identities into the variance formula gives~\eqref{eq:exact-wick} and $\Var_\gamma(Q_m) \le \frac{m^3}{32t^2} + \frac{m^3}{96t^2} = \frac{m^3}{24t^2}$.
+\end{proof}
+
+\begin{proposition}[Universal deterministic core enclosure]\label{prop:core}
+Suppose $1 \le m \le n - 1$, $t \ge 2816$, $\sqrt{m}\,\delta_{\mathrm{core}} \le 1/2$, and $\mu_m = \frac{m^2}{16t} \le 10^{-3}$. Then for \emph{every} $H_m \in \cP_{m,4t}$,
+\begin{equation}\label{eq:core-enclosure}
+  \exp\!\left(-\frac{m^2}{16t} - \frac{m^3}{42\, t^2}\right)
+  \;\le\; (8\pi t)^{m/2} I_{\mathrm{core}}(H_m) \;\le\;
+  \exp\!\left(-\frac{m^2}{16t} + \frac{m^3}{47\, t^2}\right).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $E := B_{\delta_{\mathrm{core}}}(0)$. Since $(2\pi)^{-m}(\pi/(2t))^{m/2} = (8\pi t)^{-m/2}$, changing to the Gaussian measure $\gamma = \cN(0,(4t)^{-1}I_m)$ gives
+\[
+  (8\pi t)^{m/2} I_{\mathrm{core}}(H_m)
+  = \EE_\gamma\!\left[\one_E(\theta)\, e^{2t\|\theta\|_2^2}\prod_{c=1}^{4t} \cos(\theta\cdot v_c)\right].
+\]
+For every $\theta \in E$ and every column $v_c \in \{\pm 1\}^m$, $|\theta\cdot v_c| \le \|\theta\|_2\sqrt{m} \le \delta_{\mathrm{core}}\sqrt{m} \le 1/2$. Applying Lemma~\ref{lem:taylor} to each factor and using Lemma~\ref{lem:wick}(1) to cancel $e^{2t\|\theta\|_2^2}$ identically, we obtain
+\begin{equation}\label{eq:core-sandwich}
+  \EE_\gamma\bigl[\one_E\, e^{-Q_m - S_m}\bigr]
+  \;\le\; (8\pi t)^{m/2} I_{\mathrm{core}}(H_m) \;\le\;
+  \EE_\gamma\bigl[\one_E\, e^{-Q_m}\bigr].
+\end{equation}
+
+\emph{Upper bound.} Since $e^{-Q_m} > 0$, we drop $\one_E$. For any $x \ge 0$ and $\mu \ge 0$, Taylor's theorem with Lagrange remainder gives $e^{-x} = e^{-\mu} - e^{-\mu}(x-\mu) + \frac{1}{2}e^{-\xi}(x-\mu)^2$ for some $\xi \ge 0$; since $e^{-\xi} \le 1 = e^{-\mu}e^\mu$, we have
+\[
+  e^{-x} \le e^{-\mu}\!\left(1 - (x-\mu) + \frac{1}{2}e^\mu (x-\mu)^2\right).
+\]
+Taking $\EE_\gamma$ at $x = Q_m \ge 0$ and $\mu = \mu_m = \EE_\gamma[Q_m]$ and applying Lemma~\ref{lem:wick}(3) together with $1+z \le e^z$ gives
+\[
+  \EE_\gamma[e^{-Q_m}]
+  \le e^{-\mu_m}\!\left(1 + \frac{1}{2}e^{\mu_m}\Var_\gamma(Q_m)\right)
+  \le \exp\!\left(-\mu_m + \frac{e^{\mu_m} m^3}{48\,t^2}\right)
+  \le \exp\!\left(-\frac{m^2}{16t} + \frac{m^3}{47\,t^2}\right),
+\]
+because $\mu_m \le 10^{-3}$ implies $e^{\mu_m} < 48/47$.
+
+\emph{Lower bound.} Under $\theta \sim \gamma$, the random variable $X := 4t\|\theta\|_2^2$ has the $\chi_m^2$ distribution, so $\EE[e^{X/4}] = 2^{m/2}$. By exponential Markov's inequality and $4t\delta_{\mathrm{core}}^2 = 64(m+\log t)$,
+\begin{equation}\label{eq:core-tail}
+  \eta_E := \gamma(E^c) = \PP\bigl(X \ge 64(m+\log t)\bigr)
+  \le 2^{m/2} e^{-16(m+\log t)} \le e^{-15 m} t^{-16},
+\end{equation}
+since $\frac{1}{2}\log 2 < 1$. In particular, $p_E := \gamma(E) = 1 - \eta_E \ge 1 - t^{-16} > 1/2$. Applying Jensen's inequality under the conditional probability measure $\gamma(\cdot \mid E)$ and using $Q_m + S_m \ge 0$ to drop $\one_E$ in the numerator gives
+\[
+  \EE_\gamma\bigl[\one_E\, e^{-Q_m - S_m}\bigr]
+  \ge p_E \exp\!\left(-\frac{\EE_\gamma[\one_E(Q_m + S_m)]}{p_E}\right)
+  \ge p_E \exp\!\left(-\frac{\mu_m + \EE_\gamma[S_m]}{p_E}\right).
+\]
+Using $1 - \eta_E \ge e^{-2\eta_E}$ and $1/(1-\eta_E) \le 1 + 2\eta_E$ (valid for $\eta_E \in [0,1/2]$), along with $\mu_m + \EE_\gamma[S_m] \le 10^{-3} + \frac{3m^3}{128t^2} < 1$ (since $\mu_m \le 10^{-3}$ implies $m^3/t^2 = 16\mu_m \cdot m/t < 1$), we obtain
+\[
+  \EE_\gamma\bigl[\one_E\, e^{-Q_m - S_m}\bigr]
+  \ge \exp\!\left(-\mu_m - \frac{3m^3}{128\,t^2} - 4\eta_E\right)
+  \ge \exp\!\left(-\frac{m^2}{16t} - \frac{m^3}{42\,t^2}\right),
+\]
+where the final step uses $\frac{1}{42} - \frac{3}{128} = \frac{1}{2688} > 4 \cdot 2816^{-14} \ge 4 t^{-14} \ge 4\eta_E t^2 / m^3$.
+\end{proof}
+
+\section{Intermediate Shell via One-Sided Nonnegative Bernstein on \texorpdfstring{$S^{m-1}$}{S\textasciicircum(m-1)}}
+
+To control $I_{\mathrm{shell}}(H_m)$ on $B_{1/4}(0) \setminus B_{\delta_{\mathrm{core}}}(0)$, define the even, piecewise-smooth truncated quadratic $g_6 : \RR \to [0, \infty)$ by
+\[
+  g_6(w) :=
+  \begin{cases}
+    w^2, & |w| \le 3,\\
+    w^2\bigl(2 - |w|/3\bigr), & 3 < |w| < 6,\\
+    0, & |w| \ge 6.
+  \end{cases}
+\]
+Clearly $g_6$ is continuous, satisfies $0 \le g_6(w) \le w^2$ everywhere, and has derivative $|g_6'(w)| = 2|w| \le 6$ on $(0,3)$, $|g_6'(w)| = |4|w| - w^2| \le 12$ on $(3,6)$, and $0$ on $(6,\infty)$; hence $g_6$ is $12$-Lipschitz on $\RR$. Moreover, for every $r \in [0, 1/4]$ and $w \in \RR$:
+\begin{equation}\label{eq:cos-g6}
+  |\cos(r w)| \le \exp\!\left(-\frac{1}{2} r^2 g_6(w)\right).
+\end{equation}
+Indeed, if $|w| \ge 6$ then $g_6(w) = 0$ and~\eqref{eq:cos-g6} is trivial; if $|w| < 6$ then $|rw| < 3/2 < \pi/2$, so Lemma~\ref{lem:taylor} gives $|\cos(rw)| \le e^{-(rw)^2/2} \le e^{-\frac{1}{2}r^2 g_6(w)}$.
+
+Define the good matrix set $\cG_m \subseteq \cP_{m,4t}$ and bad complement $\cB_m := \cP_{m,4t} \setminus \cG_m$ by
+\[
+  \cG_m := \left\{H_m \in \cP_{m,4t} : \forall \hat\theta \in S^{m-1},\; \sum_{c=1}^{4t} g_6(\hat\theta \cdot v_c) \ge \frac{3}{2} t\right\}.
+\]
+
+\begin{lemma}[Bad-set bound via one-sided nonnegative Bernstein]\label{lem:bernstein}
+For every $m \ge 1$ and $t \ge 1$,
+\begin{equation}\label{eq:bad-set}
+  |\cB_m| \;\le\; 2^{4mt}\,(193\sqrt{m})^m\, e^{-t/16}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Consider a uniform random matrix $H_m \in \{\pm 1\}^{m \times 4t}$ with i.i.d.\ columns $v_1,\dots,v_{4t} \sim \mathrm{unif}(\{\pm 1\}^m)$. Fix $\hat\theta \in S^{m-1}$ and let $W := \hat\theta \cdot v_1 = \sum_{j=1}^m \hat\theta_j v_{1j}$. Expanding the symmetric Rademacher moments directly gives
+\begin{align*}
+  \EE[W^2] &= \sum_{j=1}^m \hat\theta_j^2 = 1, \qquad
+  \EE[W^4] = 3\left(\sum_{j=1}^m \hat\theta_j^2\right)^{\!2} - 2\sum_{j=1}^m \hat\theta_j^4 \le 3,\\
+  \EE[W^6] &= 15\left(\sum_{j=1}^m \hat\theta_j^2\right)^{\!3} - 30\sum_{i\ne j}\hat\theta_i^4\hat\theta_j^2 - 14\sum_{j=1}^m \hat\theta_j^6 \le 15.
+\end{align*}
+Because $0 \le w^2 - g_6(w) \le w^2 \one_{|w|>3} \le w^6 / 3^4 = w^6/81$, the random variable $Y := g_6(W) \ge 0$ satisfies
+\[
+  \EE[Y] \ge 1 - \frac{\EE[W^6]}{81} \ge 1 - \frac{15}{81} = \frac{22}{27},
+  \qquad
+  \EE[Y^2] \le \EE[W^4] \le 3.
+\]
+For every $y \ge 0$ and $\lambda > 0$, Taylor's theorem gives $e^{-\lambda y} \le 1 - \lambda y + \frac{1}{2}\lambda^2 y^2$. Setting $\lambda = 1/10$ yields
+\[
+  \EE[e^{-\lambda Y}]
+  \le 1 - \frac{22}{270} + \frac{3}{200}
+  = 1 - \frac{359}{5400} \le \exp\!\left(-\frac{359}{5400}\right).
+\]
+By Chernoff's bound on the $4t$ i.i.d.\ columns,
+\[
+  \PP\!\left(\sum_{c=1}^{4t} g_6(\hat\theta \cdot v_c) \le 2t\right)
+  \le e^{2t/10}\bigl(\EE[e^{-Y/10}]\bigr)^{4t}
+  \le \exp\!\left(4t\!\left(\frac{1}{20} - \frac{359}{5400}\right)\right)
+  = \exp\!\left(-\frac{89}{1350}t\right) \le e^{-t/16},
+\]
+since $89 \cdot 16 = 1424 > 1350$.
+
+Now let $\epsilon := \frac{1}{96\sqrt{m}}$ and choose a maximal $\epsilon$-separated subset $\cN_\epsilon \subset S^{m-1}$. The open balls $B_{\epsilon/2}(x)$ ($x \in \cN_\epsilon$) are pairwise disjoint and contained in $B_{1+\epsilon/2}(0) \subset \RR^m$, so comparing volumes yields
+\[
+  |\cN_\epsilon| \le \left(1 + \frac{2}{\epsilon}\right)^{\!m} = (1 + 192\sqrt{m})^m \le (193\sqrt{m})^m.
+\]
+For any $\hat\theta \in S^{m-1}$, pick $\hat\theta' \in \cN_\epsilon$ with $\|\hat\theta - \hat\theta'\|_2 \le \epsilon$. Because $g_6$ is $12$-Lipschitz and $\|v_c\|_2 = \sqrt{m}$,
+\[
+  \left|\sum_{c=1}^{4t} g_6(\hat\theta\cdot v_c) - \sum_{c=1}^{4t} g_6(\hat\theta'\cdot v_c)\right|
+  \le 4t \cdot 12 \cdot \epsilon\sqrt{m} = \frac{t}{2}.
+\]
+Hence $H_m \in \cB_m$ implies $\sum_{c=1}^{4t} g_6(\hat\theta'\cdot v_c) < 2t$ for at least one $\hat\theta' \in \cN_\epsilon$. Taking a union bound over $\cN_\epsilon$ and multiplying by $2^{4mt}$ yields~\eqref{eq:bad-set}.
+\end{proof}
+
+\begin{lemma}[Intermediate-shell decay on $\cG_m$]\label{lem:shell}
+For every $H_m \in \cG_m$,
+\begin{equation}\label{eq:shell-bound}
+  (8\pi t)^{m/2} |I_{\mathrm{shell}}(H_m)| \;\le\; e^{-5m}\, t^{-6}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any $\theta \in B_{1/4}(0) \setminus \{0\}$, write $\theta = r\hat\theta$ with $r = \|\theta\|_2 \in (0,1/4]$ and $\hat\theta \in S^{m-1}$. Applying~\eqref{eq:cos-g6} and the definition of $\cG_m$ yields
+\[
+  \left|\prod_{c=1}^{4t} \cos(\theta \cdot v_c)\right|
+  \le \exp\!\left(-\frac{1}{2} r^2 \sum_{c=1}^{4t} g_6(\hat\theta\cdot v_c)\right)
+  \le \exp\!\left(-\frac{3}{4} t \|\theta\|_2^2\right).
+\]
+Integrating over $\|\theta\|_2 \ge \delta_{\mathrm{core}}$ and substituting $z = \sqrt{\frac{3}{2}t}\,\theta$ gives
+\[
+  |I_{\mathrm{shell}}(H_m)|
+  \le \frac{1}{(2\pi)^m}\int_{\|\theta\|_2 \ge \delta_{\mathrm{core}}} e^{-\frac{3}{4}t\|\theta\|_2^2}\,d\theta
+  = (3\pi t)^{-m/2}\,\PP\!\left(\chi_m^2 \ge \frac{3}{2}t\delta_{\mathrm{core}}^2\right).
+\]
+Since $\frac{3}{2}t\delta_{\mathrm{core}}^2 = 24(m+\log t)$, the exponential Markov bound $\PP(\chi_m^2 \ge A) \le 2^{m/2} e^{-A/4}$ gives
+\[
+  (8\pi t)^{m/2} |I_{\mathrm{shell}}(H_m)|
+  \le \left(\frac{8}{3}\right)^{m/2} \cdot 2^{m/2}\, e^{-6(m+\log t)}
+  = \left(\frac{16}{3}\right)^{m/2} e^{-6m} t^{-6} \le e^{-5m} t^{-6},
+\]
+because $\frac{1}{2}\log(16/3) < 0.84 < 1$.
+\end{proof}
+
+\section{Far Minor Arcs via One-Line Fubini and Cauchy--Schwarz}
+
+\begin{lemma}[Global far-arc bound]\label{lem:far}
+For every $m \ge 1$ and $t \ge 1$,
+\begin{equation}\label{eq:far-bound}
+  \sum_{H_m \in \cP_{m,4t}} |I_{\mathrm{far}}(H_m)| \;\le\; 2^{4mt}\, e^{-t/9}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Extending the sum from $\cP_{m,4t}$ to all $2^{4mt}$ matrices in $\{\pm 1\}^{m \times 4t}$ and applying Fubini's theorem to the independent columns $v_1,\dots,v_{4t}$ yields
+\[
+  \sum_{H_m \in \cP_{m,4t}} |I_{\mathrm{far}}(H_m)|
+  \le \frac{1}{(2\pi)^m}\int_{R_m} \sum_{H_m \in \{\pm 1\}^{m \times 4t}} \prod_{c=1}^{4t} |\cos(\theta\cdot v_c)|\,d\theta
+  = 2^{4mt}\,\frac{1}{(2\pi)^m}\int_{R_m} \phi(\theta)^{4t}\, d\theta,
+\]
+where $\phi(\theta) := \EE_{v \sim \mathrm{unif}(\{\pm 1\}^m)}[|\cos(\theta\cdot v)|]$. By Cauchy--Schwarz and the half-angle identity,
+\[
+  \phi(\theta)^2 \le \EE_v\bigl[\cos^2(\theta\cdot v)\bigr]
+  = \frac{1 + \EE_v[\cos(2\theta\cdot v)]}{2}
+  = \frac{1 + \operatorname{Re}\prod_{j=1}^m \EE_{v_j}[e^{2i\theta_j v_j}]}{2}
+  = \frac{1 + \prod_{j=1}^m \cos(2\theta_j)}{2}.
+\]
+Now let $\theta \in R_m$, and pick the cube $C(\lambda) = \lambda + [-\pi/4,\pi/4]^m$ containing $\theta$, writing $\theta = \lambda + u$ with $u \in [-\pi/4,\pi/4]^m$. For each coordinate $j$, $2u_j \in [-\pi/2,\pi/2]$ so $\cos(2u_j) \ge 0$, and $\cos(2\theta_j) = +\cos(2u_j)$ if $\lambda_j \in \{0,\pi\}$ while $\cos(2\theta_j) = -\cos(2u_j)$ if $\lambda_j \in \{\pm\pi/2\}$. Hence
+\[
+  \prod_{j=1}^m \cos(2\theta_j) = (-1)^{|S(\lambda)|}\prod_{j=1}^m \cos(2u_j).
+\]
+There are two cases:
+\begin{itemize}
+  \item \emph{Odd cube ($\lambda \notin \Lambda_m$, $|S(\lambda)|$ odd):} $\prod_{j=1}^m \cos(2\theta_j) \le 0$, so $\phi(\theta)^2 \le 1/2$ and $\phi(\theta)^{4t} \le 2^{-2t} < e^{-t/9}$.
+  \item \emph{Punctured even cube ($\lambda \in \Lambda_m$, $\|u\|_2 \ge 1/4$):} By Lemma~\ref{lem:taylor}, $\cos(2u_j) \le e^{-2u_j^2}$, so $\prod_{j=1}^m \cos(2u_j) \le e^{-2\|u\|_2^2} \le e^{-1/8} \le 1 - \frac{1}{8} + \frac{1}{128} = \frac{113}{128}$. Therefore
+  \[
+    \phi(\theta)^2 \le \frac{1 + 113/128}{2} = \frac{241}{256} = 1 - \frac{15}{256} \le \exp\!\left(-\frac{15}{256}\right),
+  \]
+  and hence $\phi(\theta)^{4t} = (\phi(\theta)^2)^{2t} \le \exp(-\frac{15}{128}t) \le e^{-t/9}$, since $15 \cdot 9 = 135 > 128$.
+\end{itemize}
+Since $(2\pi)^{-m}\Vol(R_m) \le (2\pi)^{-m}\Vol(\TT^m) = 1$, integrating $\phi(\theta)^{4t} \le e^{-t/9}$ over $R_m$ proves~\eqref{eq:far-bound}.
+\end{proof}
+
+\section{Threshold Dominance and Inductive Proof of \texorpdfstring{Theorem~\ref{thm:main}}{Theorem 1.1}}
+
+We verify all threshold inequalities analytically at $C_0 = 1024$ with uniform rational margins.
+
+\begin{lemma}[Analytic threshold dominance at $C_0 = 1024$]\label{lem:threshold}
+Let $n \ge 2$, $1 \le m \le n - 1$, and $t \ge 1024\, n^2 \log n$. Then:
+\begin{enumerate}
+  \item $t \ge 2816$, $\mu_m = \frac{m^2}{16t} \le 10^{-3}$, $\delta_{\mathrm{core}} \le 1/4$, and $\sqrt{m}\,\delta_{\mathrm{core}} \le 1/2$;
+  \item all three error ratios satisfy
+  \begin{equation}\label{eq:error-ratios}
+    \frac{2^{4t}|\cB_m|}{M_{m+1,4t}} \le t^{-6},
+    \qquad
+    \frac{|\cB_m|}{M_{m,4t}} \le t^{-6},
+    \qquad
+    \frac{2^{4(m+1)t} e^{-t/9}}{M_{m+1,4t}} \le t^{-6}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $\log 2 = 2\operatorname{artanh}(1/3) > 2(\frac{1}{3} + \frac{1}{81} + \frac{1}{1215}) > \frac{11}{16}$, we have $t \ge t_0(n) := 1024\,n^2\log n \ge 1024 \cdot 4 \cdot \frac{11}{16} = 2816$. Also $\mu_m \le \frac{n^2}{16\cdot 1024\,n^2\log 2} < 10^{-4} < 10^{-3}$. Using $\log x \le x - 1$ at $x = \log n$ gives $\log\log n \le \log n - 1$, whence $\log t_0(n) = \log 1024 + 2\log n + \log\log n < 6 + 3\log n$ and $\log(8\pi t_0(n)) < 10 + 3\log n$.
+
+For $\delta_{\mathrm{core}} \le 1/4$ (equivalently $(256m + 256\log t)/t \le 1$) and $\sqrt{m}\,\delta_{\mathrm{core}} \le 1/2$ (equivalently $(64m^2 + 64m\log t)/t \le 1$), both left-hand sides are strictly decreasing in $t \ge e$, so it suffices to check at $t = t_0(n)$. Using $m \le n - 1$, $n \ge 2$, and $\log 2 > \frac{11}{16}$:
+\begin{align*}
+  \frac{256m + 256\log t_0(n)}{n^2\log n}
+  &\le \frac{256n + 1280 + 768\log n}{n^2\log n} \\
+  &\le \frac{128}{\log 2} + \frac{320}{\log 2} + 192
+   < \frac{448 \cdot 16}{11} + 192 < 844 < 1024,\\
+  \frac{64m^2 + 64m\log t_0(n)}{n^2\log n}
+  &\le \frac{64n^2 + 384n + 192n\log n}{n^2\log n} \\
+  &\le \frac{64}{\log 2} + \frac{192}{\log 2} + 96
+   < \frac{256 \cdot 16}{11} + 96 < 469 < 1024.
+\end{align*}
+
+For~\eqref{eq:error-ratios}, recalling $M_{k,4t} = 2^{4kt+(k-1)^2}(8\pi t)^{-k(k-1)/4}\exp(-\frac{k(k-1)(2k-1)}{96t})$ and Lemma~\ref{lem:bernstein}, taking logarithms shows that all three inequalities in~\eqref{eq:error-ratios} follow simultaneously from the single bound
+\begin{equation}\label{eq:single-dom}
+  \frac{m(m+1)}{4}\log(8\pi t) + m\log(193\sqrt{m}) + \frac{m(m+1)(2m+1)}{96t} + 6\log t \;\le\; \frac{t}{16},
+\end{equation}
+because $-m^2\log 2 \le 0$, $-(m-1)^2\log 2 \le 0$, $\frac{m(m-1)}{4} \le \frac{m(m+1)}{4}$, and $\frac{t}{16} \le \frac{t}{9}$. Dividing~\eqref{eq:single-dom} by $t$, every term on the left is strictly decreasing for $t \ge e$, so it suffices to check at $t = t_0(n)$. Using $m(m+1) \le n^2$, $m(m+1)(2m+1) \le 2n^3$, $\log(193\sqrt{m}) < 5.3 + 0.5\log n$, and $\frac{2n^3}{96 t_0(n)} < 0.001\,n$, dividing the left-hand side of~\eqref{eq:single-dom} by $n^2\log n$ gives
+\begin{align*}
+  &\frac{\frac{n^2}{4}(10+3\log n) + n(5.3+0.5\log n) + 0.001\,n + 6(6+3\log n)}{n^2\log n} \\
+  &\qquad\le \frac{2.5 + 2.65 + 9}{\log 2} + 0.75 + 0.25 + 0.001 + 4.5
+   < \frac{14.15 \cdot 16}{11} + 5.501 < 26.1 < 64 = \frac{1024}{16}.
+\end{align*}
+This establishes~\eqref{eq:single-dom} and completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Fix $n \ge 2$ and $t \ge 1024\,n^2\log n$, and define $R_k := N_{k,4t}/M_{k,4t}$ for $k = 1,\dots,n$. We prove by induction on $k \in \{1,\dots,n\}$ that
+\begin{equation}\label{eq:ind-hyp}
+  \exp\!\left(-\frac{k^2(k-1)^2}{160\,t^2}\right) \;\le\; R_k \;\le\; \exp\!\left(+\frac{k^2(k-1)^2}{180\,t^2}\right).
+\end{equation}
+The base case $k = 1$ holds with equality since $N_{1,4t} = 2^{4t} = M_{1,4t}$ and $(1-1)^2 = 0$.
+
+Assume~\eqref{eq:ind-hyp} holds for some $m \in \{1,\dots,n-1\}$. Observe first that $R_m \ge \exp(-\frac{n^4}{160 t^2}) > \frac{1}{2}$ (in fact $R_m > 0.9999$), because $t \ge 1024\,n^2\log 2 > 700\,n^2$. Also, using the elementary algebraic identity $(m+1)m(2m+1) - m(m-1)(2m-1) = 6m^2$, the exact step ratio of $M_{k,4t}$ is
+\[
+  \frac{M_{m+1,4t}}{M_{m,4t}} = 2^{4t}\cdot 2^{2m-1} (8\pi t)^{-m/2} e^{-m^2/(16t)}.
+\]
+By Lemma~\ref{lem:peel}, the decomposition~\eqref{eq:decomp}, and $0 \le p_{m+1}(H_m) \le 1$ on $\cB_m$,
+\[
+  N_{m+1,4t}
+  = 2^{4t}\sum_{H_m \in \cG_m} \bigl(2^{2m-1} I_{\mathrm{core}}(H_m) + 2^{2m-1} I_{\mathrm{shell}}(H_m) + I_{\mathrm{far}}(H_m)\bigr)
+    + 2^{4t}\sum_{H_m \in \cB_m} p_{m+1}(H_m).
+\]
+Divide through by $M_{m+1,4t}$ and apply Proposition~\ref{prop:core}, Lemma~\ref{lem:shell} (noting $e^{\mu_m} \le 2$), Lemma~\ref{lem:far}, and Lemma~\ref{lem:threshold}:
+
+\emph{Upper induction step.} Using $|\cG_m| \le N_{m,4t}$ and $p_{m+1}(H_m) \le 1$ on $\cB_m$,
+\begin{align*}
+  R_{m+1}
+  &\le R_m\left(\exp\!\left(\frac{m^3}{47 t^2}\right) + 2 e^{-5m} t^{-6}\right)
+       + \frac{2^{4t}|\cB_m|}{M_{m+1,4t}} + \frac{2^{4(m+1)t}e^{-t/9}}{M_{m+1,4t}} \\
+  &\le R_m\left(\exp\!\left(\frac{m^3}{47 t^2}\right) + 2t^{-6}\right) + 2t^{-6}.
+\end{align*}
+Since $R_m \ge 1/2$, we have $2t^{-6} \le 4 t^{-6} R_m$, and since $e^{x} + y \le e^{x+y}$ for $x, y \ge 0$,
+\[
+  R_{m+1}
+  \le R_m \exp\!\left(\frac{m^3}{47 t^2} + 6 t^{-6}\right)
+  \le R_m \exp\!\left(\frac{m^3}{45 t^2}\right),
+\]
+where the last step uses $\frac{1}{47} + \frac{6}{2816^4} < \frac{1}{45}$ (as $m \ge 1$ and $t \ge 2816$). Because $(m+1)^2 m^2 - m^2(m-1)^2 = 4m^3$, multiplying by the inductive upper bound on $R_m$ gives $R_{m+1} \le \exp\bigl(+\frac{(m+1)^2 m^2}{180 t^2}\bigr)$.
+
+\emph{Lower induction step.} Dropping the nonnegative sum over $\cB_m$ and using $|\cG_m| = N_{m,4t} - |\cB_m|$,
+\begin{align*}
+  R_{m+1}
+  &\ge \left(R_m - \frac{|\cB_m|}{M_{m,4t}}\right)\left(\exp\!\left(-\frac{m^3}{42 t^2}\right) - 2e^{-5m}t^{-6}\right)
+       - \frac{2^{4(m+1)t} e^{-t/9}}{M_{m+1,4t}} \\
+  &\ge (R_m - t^{-6})\left(\exp\!\left(-\frac{m^3}{42 t^2}\right) - 2t^{-6}\right) - t^{-6}.
+\end{align*}
+Since $R_m \ge 1/2$, $\exp(-m^3/(42t^2)) \ge 1/2$, and $1 - u \ge e^{-2u}$ for $u \in [0,1/2]$, we have $R_m - t^{-6} \ge R_m e^{-4t^{-6}}$, $\exp(-m^3/(42t^2)) - 2t^{-6} \ge \exp(-m^3/(42t^2) - 8t^{-6})$, and subtracting $t^{-6}$ from a quantity $\ge \frac{1}{4} R_m$ multiplies by at least $1 - 4t^{-6} \ge e^{-8t^{-6}}$. Thus
+\[
+  R_{m+1}
+  \ge R_m \exp\!\left(-\frac{m^3}{42 t^2} - 20 t^{-6}\right)
+  \ge R_m \exp\!\left(-\frac{m^3}{40 t^2}\right),
+\]
+using $\frac{1}{42} + \frac{20}{2816^4} < \frac{1}{40}$. Applying $4m^3 = (m+1)^2 m^2 - m^2(m-1)^2$ yields $R_{m+1} \ge \exp\bigl(-\frac{(m+1)^2 m^2}{160 t^2}\bigr)$.
+
+Setting $k = n$ in~\eqref{eq:ind-hyp} proves Theorem~\ref{thm:main}.
+\end{proof}
+
+\begin{proof}[Proof of Corollaries~\ref{cor:c23c}--\ref{cor:subcubic}]
+Under $t \ge 1024\,n^2\log n$, $\frac{n^2(n-1)^2}{t^2} \le \frac{1}{1024^2(\log n)^2} \to 0$ as $n \to \infty$, and $\frac{n^2(n-1)^2}{t^2} \to 0$ as $t \to \infty$ for fixed $n$. Moreover, $\frac{\binom{n}{2}}{16t} \le \frac{1}{32\cdot 1024\log n} \to 0$ as $n \to \infty$ (and trivially $\to 0$ as $t \to \infty$ for fixed $n$), yielding Corollary~\ref{cor:c23c}. For any fixed $\Theta > 0$ and $t/n^3 \to \Theta$, $t \ge 1024\,n^2\log n$ holds for all large $n$, while $\frac{n(n-1)(2n-1)}{96t} = \frac{n^3}{48t} + O(n^2/t) \to \frac{1}{48\Theta}$, proving Corollary~\ref{cor:cubic}. Corollary~\ref{cor:subcubic} follows identically when $n^2\log n \ll t \ll n^3$.
+\end{proof}
+
+\section{Structural Sharpness and Second-Order Calibration}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharpness}]
+Decompose a candidate $(m+1)$-th row $y \in \{\pm 1\}^{Km}$ into $K$ blocks $y^{(1)},\dots,y^{(K)} \in \{\pm 1\}^m$, and set $s := \sum_{b=1}^K y^{(b)} \in \ZZ^m$. Then $H_m^{(W,K)} y = \sum_{b=1}^K W y^{(b)} = W s$. Since $W W^{\top} = m I_m$ is invertible over $\RR$, we have $H_m^{(W,K)} y = 0$ if and only if $s = 0$, meaning $\sum_{b=1}^K y_j^{(b)} = 0$ independently for every $j \in \{1,\dots,m\}$.
+\begin{enumerate}
+  \item If $K$ is odd, a sum of $K$ elements of $\{\pm 1\}$ is always odd and can never equal $0$; hence $p_{m+1}(H_m^{(W,K)}) = 0$.
+  \item If $K$ is even, each coordinate $j$ has $\binom{K}{K/2}$ zero-sum choices out of $2^K$, so $p_{m+1}(H_m^{(W,K)}) = \bigl(2^{-K}\binom{K}{K/2}\bigr)^m$. By Stirling's expansion $2^{-K}\binom{K}{K/2} = \sqrt{2/(\pi K)}\exp(-1/(4K) + O(K^{-3}))$ with $K = 4t/m$,
+  \[
+    p_{m+1}\bigl(H_m^{(W,K)}\bigr)
+    = \left(\frac{m}{2\pi t}\right)^{m/2} \exp\!\left(-\frac{m^2}{16t} + O\!\left(\frac{m^4}{t^3}\right)\right).
+  \]
+  Dividing by $p_{m+1}^{\mathrm{gen}} = \frac{1}{2}\bigl(2/(\pi t)\bigr)^{m/2} e^{-m^2/(16t)}$ yields $2(m/4)^{m/2}\exp(O(m^4/t^3))$.
+\end{enumerate}
+Finally, the dual-lattice peak set $L^*(W) := \{\theta \in \TT^m : W^{\top}\theta \in \pi\ZZ^m\}$ is the preimage of $\pi\ZZ^m$ under the linear map $\theta \mapsto W^{\top}\theta$, whose fundamental parallelotope has volume $(2\pi)^m |\det W| = (2\pi)^m m^{m/2}$; dividing by $\pi^m$ gives $|L^*(W)| = 2^m m^{m/2}$, and $|L^*(W)|/|\Lambda_m| = 2^m m^{m/2}/2^{2m-1} = 2(m/4)^{m/2}$. For Sylvester $H_4$, an explicit non-canonical peak is $\theta = (\frac{\pi}{4},\frac{\pi}{4},\frac{\pi}{4},\frac{\pi}{4})$, which satisfies $H_4^{\top}\theta = (\pi,0,0,0) \in \pi\ZZ^4$ and contributes $(-1)^K$ (reinforcing the $128$ canonical peaks for even $K$ and cancelling them to $0$ for odd $K$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:second-order}]
+Part~(1) is Lemma~\ref{lem:wick}(3). For part~(2), in $H_m^{(W,K)}$ each column agrees with $K$ columns ($|r_{c,c'}|=m$) and is orthogonal to $(m-1)K$ columns ($r_{c,c'}=0$), so $\sum_{c,c'} r_{c,c'}^4 = (Km)\cdot K \cdot m^4 = K^2 m^5 = 16 t^2 m^3$. Plugging into~\eqref{eq:exact-wick} gives $\frac{1}{2}\Var_\gamma(Q_m) = (\frac{1}{64} + \frac{1}{192})\frac{m^3}{t^2} = \frac{m^3}{48 t^2}$, which cancels $-\EE_\gamma[R_{6,m}] = -\frac{1}{45}\cdot\frac{15 m^3}{16t^2} = -\frac{m^3}{48t^2}$ identically.
+
+For part~(3), any $H_3 \in \cP_{3,4t}$ has exactly $t$ columns in each of the $4$ antipodal pairs of $\{\pm 1\}^3$ (up to row signs): for any fixed column $c$, $t$ columns satisfy $|r_{c,c'}|=3$ and $3t$ columns satisfy $|r_{c,c'}|=1$. Hence $\sum_{c,c'} r_{c,c'}^4 = 4t(t\cdot 81 + 3t\cdot 1) = 336 t^2$, giving $\frac{1}{2}\Var_\gamma(Q_3) = \frac{27}{64t^2} + \frac{336}{3072t^2} = \frac{17}{32t^2}$ while $-\EE_\gamma[R_{6,3}] = -\frac{27}{48t^2} = -\frac{18}{32t^2}$, whose sum is $-\frac{1}{32t^2}$. Comparing with the exact combinatorial formula $N_{4,4t} = 2^{4t}\binom{4t}{2t}\binom{2t}{t}^2\sum_{k=0}^t \binom{t}{k}^4$ confirms $\log(N_{4,4t}/M_{4,4t}) = -\frac{1}{32t^2} + O(t^{-3})$ (Table~\ref{tab:exact-n}).
+\end{proof}
+
+\begin{remark}[The $\alpha = 2$ barrier and typical fourth-order constant]
+For a typical partial Hadamard matrix $H_m$, off-diagonal Gram entries satisfy $r_{c,c'}^4 = O(m^2)$ rather than $m^4$, so the second term in~\eqref{eq:exact-wick} is $O(m^2/t^2)$ and $\frac{1}{2}\Var_\gamma(Q_m) - \EE_\gamma[R_{6,m}] = (\frac{1}{64} - \frac{1}{48})\frac{m^3}{t^2} + O(\frac{m^2}{t^2}) = -\frac{m^3}{192t^2} + O(\frac{m^2}{t^2})$. Summing over $m=1,\dots,n-1$ predicts a universal second-order correction $\exp\bigl(-\frac{n^2(n-1)^2}{768\,t^2}\bigr)$ turning on precisely at the quadratic scale $t = \Theta(n^2)$---mirroring how $\exp(-\frac{n^3}{48t})$ turns on at the cubic scale $t = \Theta(n^3)$. Pushing $C_{23c}$ strictly below $2$ would require both incorporating this $O(n^4/t^2)$ factor and replacing the global $2^{4mt}$ Fubini envelope in Lemma~\ref{lem:far} (which intrinsically costs $t \gtrsim n^2 \log n$ to beat $(8\pi t)^{m^2/4}$) with a conditioned minor-arc bound restricted to $\cP_{m,4t}$.
+\end{remark}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Exact counts $N_{n,4t}$ vs.\ $A_{n,4t}$ and $M_{n,4t}$ for $n=2,3,4$ (left) and Sylvester $H_m^{(W,K)}$ extension ratios $p_{m+1}/p_{m+1}^{\mathrm{gen}}$ for $m=4,8$ (right).}
+\label{tab:exact-n}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$(n,t)$ & $N_{n,4t}/A_{n,4t}-1$ & $N_{n,4t}/M_{n,4t}-1$ & $t^2\log(N/M)$ \\
+\midrule
+$(2,10)$   & $-6.23\times 10^{-3}$ & $+6.51\times 10^{-7}$ & $+0.000065$ \\
+$(2,1000)$ & $-6.25\times 10^{-5}$ & $+3.64\times 10^{-12}$ & $+0.000004$ \\
+$(3,10)$   & $-3.08\times 10^{-2}$ & $+1.10\times 10^{-5}$ & $+0.001104$ \\
+$(3,1000)$ & $-3.12\times 10^{-4}$ & $+1.46\times 10^{-11}$ & $+0.000015$ \\
+$(4,10)$   & $-8.40\times 10^{-2}$ & $-2.61\times 10^{-4}$ & $-0.026066$ \\
+$(4,50)$   & $-1.74\times 10^{-2}$ & $-1.21\times 10^{-5}$ & $-0.030274$ \\
+$(4,200)$  & $-4.37\times 10^{-3}$ & $-7.75\times 10^{-7}$ & $-0.031008$ \\
+$(4,1000)$ & $-8.75\times 10^{-4}$ & $-3.12\times 10^{-8}$ & $-0.031201$ \\
+\bottomrule
+\end{tabular}
+\hfill
+\begin{tabular}{@{}rrr@{}}
+\toprule
+$(m,K,t)$ & $p_{\mathrm{rep}}/p_{\mathrm{gen}}$ & Limit \\
+\midrule
+$(4,2,2)$  & $2.034028$ & $2.0$ \\
+$(4,3,3)$  & $0.000000$ & $0.0$ \\
+$(4,4,4)$  & $2.004880$ & $2.0$ \\
+$(4,20,20)$ & $2.000042$ & $2.0$ \\
+$(8,2,4)$  & $33.098170$ & $32.0$ \\
+$(8,3,6)$  & $0.000000$ & $0.0$ \\
+$(8,4,8)$  & $32.156356$ & $32.0$ \\
+$(8,20,40)$ & $32.001329$ & $32.0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal and Exact-Arithmetic Verification Scope}
+
+To provide an independently reproducible audit trail, all discrete, algebraic, parity, and cleared-denominator rational components of this paper are machine-checked in the companion MIT-licensed repository
+\begin{center}
+  \url{https://github.com/lluiseriksson/partial-hadamard-quadratic-c23c}
+\end{center}
+using two independent verification layers:
+
+\begin{enumerate}
+  \item \textbf{Standalone \texttt{Init}-only Lean~4.36.0 library} (\texttt{lean/PartialHadamardC23c/}, compiled with \texttt{-DwarningAsError=true}, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, verified via \texttt{AuditAxioms.lean} to depend only on standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}):
+  \begin{itemize}
+    \item \texttt{Identities.lean}: all-$n$ inductive proofs of $\sum_{m=1}^{n-1}(2m-1)=(n-1)^2$, $6\sum_{m=0}^{n-1}m^2=n(n-1)(2n-1)=2n(n-1)(n-2)+3n(n-1)$, $4\sum_{m=0}^{n-1}m^3=n^2(n-1)^2$, and exact step differences.
+    \item \texttt{PeakParity.lean}: completely general (all-$m$, all-$t$) machine-checked proof of Lemma~\ref{lem:peak-sign} (\texttt{ortho\_same\_neg\_parity}, \texttt{col\_peak\_dot\_even}, \texttt{all\_peak\_sign\_plus\_one}) and of the odd-$K$ extinction theorem (\texttt{odd\_sign\_sum\_ne\_zero}).
+    \item \texttt{AnalyticBounds.lean}: exact integer and cleared-denominator proofs of the Gram--Wick numerator identity, Sylvester cancellation, $n=4$ constant $-1/32$, sextic Taylor margin, Bernstein rate $89/1350 > 1/16$, far-arc rate $15/128 > 1/9$, all three $C_0 = 1024$ threshold dominance inequalities, inductive step margins at $t \ge 2816$, and dual-lattice peak ratios $2, 32, 1458$.
+    \item \texttt{ConcreteCerts.lean}: kernel-\texttt{decide} certificates for orthogonality of Sylvester $H_4, H_8$ (with adversarial column sign flips), Gram-quartic sums, the extra peak $H_4^{\top}(1,1,1,1)=(4,0,0,0)$, and exhaustive enumeration of $16$ orthogonal $5$th rows for $H_4^{(H_4,2)}$.
+  \end{itemize}
+  \item \textbf{AST-audited zero-float exact-$\mathbb{Q}$ Python suite} (\texttt{scripts/\allowbreak verify\_zero\_float.py} and \texttt{tests/\allowbreak test\_zero\_float.py}, $8/8$ tests passing): verified via \texttt{ast.walk} to contain zero floating-point literals, zero \texttt{float} calls, and zero \texttt{/} division operators; exhaustively certifies all $2^{2m-1}$ peaks on column-flipped Sylvester $H_4, H_8$ and Paley $H_{12}$, exhaustive $K=2$ ($16$) and $K=3$ ($0$) counts for repeated $H_4$, exact $N_{n,4}$ counts ($16,96,384,768$), all rational margins, and two adversarial negative controls.
+\end{enumerate}
+
+\noindent\emph{Scope boundary.} The elementary real-analytic calculus steps (integration of $\tan u$ bounds in Lemma~\ref{lem:taylor}, Gaussian moment integration and Jensen's inequality in Section~3, $\chi_m^2$ Markov tails and sphere volume packing in Section~4, and Fubini's theorem in Section~5) are proved in full self-contained detail in Sections~2--6 and are not formalized in Lean~4, as the library intentionally avoids Mathlib to remain standalone and auditable in under 10 seconds.
+
+\begin{thebibliography}{9}
+\bibitem{Can2011}
+E.~R.~Canfield, \emph{Counting partial Hadamard matrices}, Joint Mathematics Meetings (2011), Preliminary Report 1067-05-1695.
+
+\bibitem{Davis2026}
+D.~Davis, \emph{Counting partial Hadamard matrices in the cubic regime}, arXiv:2603.30013v1 [math.PR], March 31, 2026.
+
+\bibitem{DL2010}
+W.~de Launey and D.~A.~Levin, \emph{A Fourier-analytic approach to counting partial Hadamard matrices}, Cryptography and Communications \textbf{2} (2010), no.~2, 307--334. \href{https://doi.org/10.1007/s12095-010-0033-z}{doi:10.1007/s12095-010-0033-z}.
+
+\bibitem{IM2018}
+M.~Isaev and B.~D.~McKay, \emph{Complex martingales and asymptotic enumeration}, Random Structures \& Algorithms \textbf{52} (2018), no.~4, 617--661. \href{https://arxiv.org/abs/1604.08305}{arXiv:1604.08305}.
+
+\bibitem{TaoOpt23c}
+T.~Tao et al., \emph{Optimization Problems Repository: Constant \texttt{23c} (Asymptotic counting exponent for partial Hadamard matrices)}, \url{https://github.com/teorth/optimizationproblems/blob/main/constants/23c.md}, accessed December 2026.
+\end{thebibliography}
+
+\end{document}
